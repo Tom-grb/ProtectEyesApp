@@ -12,12 +12,13 @@ id btnOk
 id btnOverlay
 id btnSave
 id btnToggle
+id btnUsage
 id etThreshold
 id tvContinuous
 id tvCountdown
 id tvCountdownLabel
+id tvSlogan
 id tvStatus
-id tvToday
 layout activity_main
 layout overlay_reminder
 string app_name

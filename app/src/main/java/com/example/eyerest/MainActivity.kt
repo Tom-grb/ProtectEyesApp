@@ -26,7 +26,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvCountdown: TextView
     private lateinit var tvCountdownLabel: TextView
     private lateinit var tvStatus: TextView
-    private lateinit var tvToday: TextView
     private lateinit var tvContinuous: TextView
 
     private val refresher = object : Runnable {
@@ -43,7 +42,6 @@ class MainActivity : AppCompatActivity() {
         tvCountdown = findViewById(R.id.tvCountdown)
         tvCountdownLabel = findViewById(R.id.tvCountdownLabel)
         tvStatus = findViewById(R.id.tvStatus)
-        tvToday = findViewById(R.id.tvToday)
         tvContinuous = findViewById(R.id.tvContinuous)
 
         val etThreshold = findViewById<EditText>(R.id.etThreshold)
@@ -83,6 +81,10 @@ class MainActivity : AppCompatActivity() {
                 Uri.parse("package:$packageName")
             ))
         }
+
+        findViewById<Button>(R.id.btnUsage).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
     }
 
     override fun onResume() {
@@ -113,7 +115,6 @@ class MainActivity : AppCompatActivity() {
             tvCountdownLabel.text = "距下次休息提醒"
             tvCountdown.text = formatRemaining(MonitorState.nextRemindInMs)
         }
-        tvToday.text = "今日使用：" + formatDuration(MonitorState.todayMs)
         tvContinuous.text = "连续使用：" + formatDuration(MonitorState.continuousMs)
     }
 

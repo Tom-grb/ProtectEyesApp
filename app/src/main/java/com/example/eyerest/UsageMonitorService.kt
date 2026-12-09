@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.app.usage.UsageStatsManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Handler
@@ -23,7 +24,6 @@ class UsageMonitorService : Service() {
     private var reminderWindow: RestReminderOverlay? = null
 
     private var continuousMs = 0L  // 连续使用时长，点“知道了”或熄屏后重新亮屏时清零
-    private var todayMs = 0L       // 今日使用总时长（自己统计）
     private var reminding = false  // 提醒弹窗是否正在显示
     private var wasInteractive = false
     private var lastTick = 0L
@@ -43,8 +43,6 @@ class UsageMonitorService : Service() {
         super.onCreate()
         isRunning = true
         MonitorState.isRunning = true
-        todayMs = SettingsStore.todayMs(this)
-        MonitorState.todayMs = todayMs
         ServiceCompat.startForeground(
             this, NOTIF_ID, buildNotification(),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
@@ -75,17 +73,27 @@ class UsageMonitorService : Service() {
         handler.removeCallbacks(ticker)
         reminderWindow?.dismiss()
         cancelCheck()
-        SettingsStore.saveToday(this, todayMs)
         super.onDestroy()
     }
 
     private fun tick(now: Long, delta: Long) {
+        // 导航中：不计时、不弹窗，保证驾驶安全
+        if (isNavigationForeground()) {
+            if (reminding) {
+                reminderWindow?.dismiss()
+                reminderWindow = null
+                reminding = false
+            }
+            wasInteractive = isUsingPhone()
+            MonitorState.nextRemindInMs = (thresholdMs() - continuousMs).coerceAtLeast(0L)
+            return
+        }
+
         val interactive = isUsingPhone()
         if (interactive) {
             // 熄屏后重新亮屏：重新开始计时
             if (!wasInteractive) continuousMs = 0L
             continuousMs += delta
-            todayMs += delta
 
             if (!reminding && continuousMs >= thresholdMs()) {
                 reminding = true
@@ -95,20 +103,32 @@ class UsageMonitorService : Service() {
         wasInteractive = interactive
 
         MonitorState.continuousMs = continuousMs
-        MonitorState.todayMs = todayMs
         MonitorState.nextRemindInMs = (thresholdMs() - continuousMs).coerceAtLeast(0L)
+    }
 
-        // 定期持久化今日时长
-        if (now - lastSavedAt >= SAVE_INTERVAL_MS) {
-            lastSavedAt = now
-            SettingsStore.saveToday(this, todayMs)
-        }
+    // 判断当前前台是否正在使用导航类应用（未授权时返回 false，不打扰正常流程）
+    private fun isNavigationForeground(): Boolean {
+        val pkg = currentForegroundPackage() ?: return false
+        return pkg in NAV_APPS
+    }
+
+    // 读取当前前台应用包名；未授权/失败时返回 null
+    private fun currentForegroundPackage(): String? {
+        val usm = getSystemService(UsageStatsManager::class.java) ?: return null
+        val end = System.currentTimeMillis()
+        val start = end - 10 * 60_000L
+        val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end) ?: return null
+        if (stats.isEmpty()) return null
+        // lastTimeUsed 最新的包 = 当前/最近使用的前台应用
+        return stats.filter { it.lastTimeUsed > 0 }
+            .maxByOrNull { it.lastTimeUsed }
+            ?.packageName
     }
 
     private fun remind() {
         reminderWindow?.dismiss()
         val overlay = RestReminderOverlay(
-            this, continuousMs, todayMs
+            this, continuousMs
         ) {
             // 点击“知道了”：重新开始计时
             continuousMs = 0L
@@ -204,11 +224,18 @@ class UsageMonitorService : Service() {
 
     companion object {
         @Volatile var isRunning = false
-        private var lastSavedAt = 0L
         private const val NOTIF_ID = 1
         private const val TICK_MS = 2_000L
-        private const val SAVE_INTERVAL_MS = 60_000L
         private const val CHECK_INTERVAL_MS = 60_000L
         private const val ACTION_CHECK = "com.example.eyerest.ACTION_CHECK"
+
+        // 导航类应用白名单（前台为这些应用时不计时、不提醒）
+        private val NAV_APPS = setOf(
+            "com.autonavi.minimap",           // 高德地图
+            "com.baidu.BaiduMap",             // 百度地图
+            "com.tencent.map",                // 腾讯地图
+            "com.google.android.apps.maps",   // 谷歌地图
+            "com.sogou.map"                   // 搜狗地图
+        )
     }
 }

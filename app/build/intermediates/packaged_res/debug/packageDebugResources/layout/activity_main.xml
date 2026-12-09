@@ -55,20 +55,10 @@
         </LinearLayout>
 
         <TextView
-            android:id="@+id/tvToday"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:text="今日使用：不足1分钟"
-            android:textColor="#1C1C1E"
-            android:textSize="16sp" />
-
-        <TextView
             android:id="@+id/tvContinuous"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="16dp"
             android:gravity="center"
             android:text="连续使用：不足1分钟"
             android:textColor="#8E8E93"
@@ -147,5 +137,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="忽略电池优化" />
+
+        <Button
+            android:id="@+id/btnUsage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="授权使用情况访问（导航时自动暂停提醒）" />
     </LinearLayout>
 </ScrollView>

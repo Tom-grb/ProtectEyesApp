@@ -716,6 +716,7 @@ id btnOk
 id btnOverlay
 id btnSave
 id btnToggle
+id btnUsage
 id buttonPanel
 id center_vertical
 id checkbox
@@ -824,8 +825,8 @@ id topPanel
 id tvContinuous
 id tvCountdown
 id tvCountdownLabel
+id tvSlogan
 id tvStatus
-id tvToday
 id unchecked
 id uniform
 id up
